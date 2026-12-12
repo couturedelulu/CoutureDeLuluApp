@@ -1,0 +1,22 @@
+{
+  "name": "couturedeluluapp",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "@vite-pwa/assets-generator": "^2.0.0",
+    "svelte": "^5.59.1",
+    "vite": "^8.4.0",
+    "vite-plugin-pwa": "^2.0.0"
+  },
+  "dependencies": {
+    "@lucide/svelte": "^1.89.0",
+    "dexie": "^4.4.7"
+  }
+}

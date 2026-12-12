@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" xmlns:c2pa="http://c2pa.org/manifest">
+  <rect width="512" height="512" fill="#b5543c"/>
+
+  <g transform="translate(256 256) rotate(-30) scale(1.22) translate(-262 -256)">
+    <path d="M204 256 C 160 252, 118 226, 112 192 C 106 160, 140 146, 158 168 C 172 186, 150 206, 128 204"
+      fill="none" stroke="#f0c987" stroke-width="9" stroke-linecap="round"/>
+    
+    <path d="M150 256 L212 180 H350 Q376 180 376 206 V306 Q376 332 350 332 H212 Z"
+      fill="#f7f3ee" stroke="#f7f3ee" stroke-width="14" stroke-linejoin="round"/>
+    
+    <path d="M176 256 L222 200 H346 Q356 200 356 210 V302 Q356 312 346 312 H222 Z" 
+      fill="none" stroke="#b5543c" stroke-width="6.5" stroke-linecap="round"
+      stroke-linejoin="round" stroke-dasharray="15 12"/>
+
+    <circle cx="208" cy="256" r="15" fill="#b5543c"/>
+    <path d="M196 254 C 200 252, 205 252, 208 256" fill="none" stroke="#f0c987"
+      stroke-width="9" stroke-linecap="round"/>
+
+    <path d="M323 228 A 37 37 0 1 0 323 286" fill="none" stroke="#b5543c"
+      stroke-width="14" stroke-linecap="round"/>
+    <path d="M256 247 H 306 M256 268 H 302" stroke="#b5543c" stroke-width="11"
+      stroke-linecap="round"/>
+  </g>
+</svg>
