@@ -11,7 +11,7 @@
 
 <div class="notifications" aria-live="polite">
   {#each notifications as n (n.id)}
-    <div class="notification {n.type}" transition:fly={{ y: 20, duration: 200}}>
+    <div class="notification notification-{n.type}" transition:fly={{ y: 20, duration: 200}}>
       {#if n.type === 'erreur'}
         <CircleAlert size={18} />
       {:else}

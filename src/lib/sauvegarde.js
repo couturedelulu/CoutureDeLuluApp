@@ -43,8 +43,9 @@ export function valider(donnees) {
    throw new Error("Cette sauvegarde vient d'une version plus récente de l'application.");
   }
   for (const table of TABLES) {
+    donnees[table] ??= [];
     if (!Array.isArray(donnees[table])) {
-      throw new Error(`Sauvegarde incomplète: "${table}" manquant.`);
+      throw new Error(`Sauvegarde invalide: "${table}" n'est pas une liste.`);
     }
     for (const element of donnees[table]) {
       if (typeof element?.id !== 'string' || typeof element?.updatedAt !== 'number') {

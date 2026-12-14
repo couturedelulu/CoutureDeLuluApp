@@ -20,7 +20,15 @@ db.version(3).stores({
   lignes: 'id, projetId, tissuId, updatedAt',
 });
 
-export const TABLES = ['tissus', 'projets', 'lignes'];
+db.version(4).stores({
+  tissus: 'id, nom, updatedAt',
+  projets: 'id, nom, updatedAt',
+  lignes: 'id, projetId, tissuId, updatedAt',
+  fournitures: 'id, nom, updatedAt',
+  lignesFournitures: 'id, projetId, fournitureId, updatedAt',
+});
+
+export const TABLES = ['tissus', 'projets', 'lignes', 'fourniture', 'lignesFournitures'];
 
 const parNom = (a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivy: 'base' });
 
@@ -78,9 +86,11 @@ export async function modifierProjet(id, changements) {
 
 export async function supprimerProjet(id) {
   const maintenant = Date.now();
-  await db.transaction('rw', db.projets, db.lignes, async () => {
-    await db.projets.update(id, { deleted: true, updatedAt: maintenant });
-    await db.lignes.where('projetId').equals(id).modify({ deleted: true, updatedAt: maintenant });
+  const suppression = { deleted: true, updatedAt: maintenant };
+  await db.transaction('rw', db.projets, db.lignes, db.lignesFournitures, async () => {
+    await db.projets.update(id, suppression);
+    await db.lignes.where('projetId').equals(id).modify(suppression);
+    await db.lignesFournitures.where('projetId').equals(id).modify(suppression);
   });
 }
 
@@ -114,12 +124,22 @@ export async function supprimerLigne(id) {
 
 export async function actualiserPrix(projetId) {
   const lignes = await lignesDuProjet(projetId);
+  const lignesF = await lignesFournituresDuProjet(projetId);
   const maintenant = Date.now();
-  await db.transaction('rw', db.lignes, db.tissus, async () => {
+  await db.transaction('rw', db.lignes, db.tissus, db.lignesFournitures, db.fournitures, async () => {
     for (const ligne of lignes) {
       const tissu = await db.tissus.get(ligne.tissuId);
       if (tissu && !tissu.deleted) {
         await db.lignes.update(ligne.id, { prixFige: figerPrix(tissu), updatedAt: maintenant });
+      }
+    }
+    for (const ligne of lignesF) {
+      const fourniture = await db.fournitures.get(ligne.fournitureId);
+      if (fourniture && !fourniture.deleted) {
+        await db.lignesFournitures.update(ligne.id, {
+          prixFige: figerPrixFourniture(fourniture),
+	  updatedAt: maintenant,
+	});
       }
     }
   });
@@ -128,6 +148,7 @@ export async function actualiserPrix(projetId) {
 export async function dupliquerProjet(id) {
   const source = await db.projets.get(id);
   const lignes = await lignesDuProjet(id);
+  const lignesF = await lignesFournituresDuProjet(id);
   const maintenant = Date.now();
 
   const copie = {
@@ -138,17 +159,18 @@ export async function dupliquerProjet(id) {
     deleted: false,
   };
 
-  await db.transaction('rw', db.projets, db.lignes, async () => {
+  const copier = (l, i) => ({
+    ...l,
+    id: crypto.randomUUID(),
+    projetId: copie.id,
+    creeLe: maintenant + i,
+    updatedAt: maintenant,
+  });
+
+  await db.transaction('rw', db.projets, db.lignes, db.lignesFournitures, async () => {
     await db.projets.add(copie);
-    await db.lignes.bulkAdd(
-      lignes.map((l, i) => ({
-	...l,
-	id: crypto.randomUUID(),
-	projetId: copie.id,
-	creeLe: maintenant + i,
-	updatedAt: maintenant,
-      })),
-    );
+    await db.lignes.bulkAdd(lignes.map(copier));
+    await db.lignesFournitures.bulkAdd(lignesF.map(copier));
   });
 
   return copie;
@@ -169,16 +191,87 @@ export async function restaurerLigne(id) {
 
 export async function restaurerProjet(id) {
   const maintenant = Date.now();
-  await db.transaction('rw', db.projets, db.lignes, async () => {
+  await db.transaction('rw', db.projets, db.lignes, db.lignesFournitures, async () => {
     const projet = await db.projets.get(id);
     if (!projet?.deleted) return;
 
     const momentSuppression = projet.updatedAt;
-    await db.projets.update(id, { deleted: false, updatedAt: maintenant });
-    await db.lignes
-      .where('projetId')
-      .equals(id)
-      .filter((l) => l.deleted && l.updatedAt === momentSuppression)
-      .modify({ deleted: false, updatedAt: maintenant });
+    const supprimeeEnMemeTemps = (l) => l.deleted && l.updatedAt === momentSuppression;
+    const restauration = { deleted: false, updatedAt: maintenant };
+
+    await db.projets.update(id, restauration);
+    await db.lignes.where('projetId').equals(id).filter(supprimeeEnMemeTemps).modify(restauration);
+    await db.lignesFournitures.where('projetId').equals(id).filter(supprimeeEnMemeTemps).modify(restauration);
   });
+}
+
+export async function listerFournitures({ inclureSupprimes= false } = {}) {
+  const toutes = await db.fournitures.toArray();
+  return toutes.filter((f) => inclureSupprimes || !f.deleted).sort(parNom);
+}
+
+export async function ajouterFourniture({ nom, prix, unitePrix, tailleLot }) {
+  await db.fournitures.add({
+    id: crypto.randomUUID(),
+    nom,
+    prix,
+    unitePrix,
+    tailleLot,
+    updatedAt: Date.now(),
+    delete: false,
+  });
+}
+
+export async function modifierFourniture(id, changements) {
+  await db.fournitures.update(id, { ...changements, updatedAt: Date.now() });
+}
+
+export async function supprimerFourniture(id) {
+  await db.fournitures.update(id, { deleted: true, updatedAt: Date.now() });
+}
+
+export async function restaurerFourniture(id) {
+  await db.fournitures.update(id, { deleted: false, updatedAt: Date.now() });
+}
+
+export const figerPrixFourniture = (f) => ({
+  prix: f.prix,
+  unitePrix: f.unitePrix,
+  tailleLot: f.tailleLot,
+});
+
+export async function lignesFournituresDuProjet(projetId) {
+  const lignes = await db.lignesFournitures.where('projetId').equals(projetId).toArray();
+  return lignes.filter((l) => !l.deleted).sort((a,b) => a.creeLe - b.creeLe);
+}
+
+export async function lignesFournituresActives() {
+  const toutes = await db.lignesFournitures.toArray();
+  return toutes.filter((l) => !l.deleted);
+}
+
+export async function ajouterLigneFourniture(projetId, fourniture, quantite) {
+  const maintenant = Date.now();
+  await db.lignesFournitures.add({
+    id: crypto.randomUUID(),
+    projetId,
+    fournitureId: fourniture.id,
+    quantite,
+    prixFige: figerPrixFourniture(fourniture),
+    creeLe: maintenant,
+    updatedAt: maintenant,
+    deleted: false
+  });
+}
+
+export async function modifierLigneFourniture(id, changements) {
+  await db.lignesFournitures.update(id, { ...changements, updatedAt: Date.now() });
+}
+
+export async function supprimerLigneFourniture(id) {
+  await db.lignesFournitures.update(id, { deleted: true, updatedAt: Date.now() });
+}
+
+export async function restaurerLigneFourniture(id) {
+  await db.lignesFournitures.update(id, { deleted: false, updatedAt: Date.now() });
 }

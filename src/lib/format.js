@@ -31,3 +31,8 @@ export function correspond(texte, recherche) {
 export function formatDateCourte(ms) {
   return new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 }
+
+export function pluriel(n, mot, aucun = 'Aucun') {
+  if (n===0) return `${aucun} ${mot}`;
+  return `${n} ${mot}${n > 1 ? 's' : ''}`;
+}

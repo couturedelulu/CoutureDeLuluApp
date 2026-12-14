@@ -3,10 +3,11 @@
   import Projets from './lib/Projets.svelte';
   import ProjetDetail from './lib/ProjetDetail.svelte';
   import Sauvegarde from './lib/Sauvegarde.svelte';
-  import { Scissors, Layers, Save } from '@lucide/svelte';
+  import { Scissors, Layers, Save, Package } from '@lucide/svelte';
   import Confirmation from './lib/Confirmation.svelte';
   import Notifications from './lib/Notifications.svelte';
   import { notifier } from './lib/notifications.svelte.js';
+  import Fournitures from './lib/Fournitures.svelte';
 
   let hash = $state(location.hash);
 
@@ -44,6 +45,10 @@
     <Layers size={22} />
     <span>Tissus</span>
   </a>
+  <a href='#/fournitures' class:actif={route.vue === 'fournitures'}>
+    <Package size={22} />
+    <span>Fournitures</span>
+  </a>
   <a href='#/sauvegarde' class:actif={route.vue === 'sauvegarde'}>
     <Save size={22} />
     <span>Sauvegarde</span>
@@ -56,6 +61,8 @@
 <main>
   {#if route.vue === 'tissus'}
     <Tissus />
+  {:else if route.vue === 'fournitures'}
+    <Fournitures />
   {:else if route.vue === 'sauvegarde'}
     <Sauvegarde />
   {:else if route.vue === 'projets' && route.id}

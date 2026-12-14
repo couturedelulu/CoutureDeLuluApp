@@ -5,10 +5,11 @@
     ajouterProjet, 
     supprimerProjet, 
     lignesActives, 
-    restaurerProjet 
+    restaurerProjet,
+    lignesFournituresActives,
   } from './db.js';
   import { totalProjet} from './calcul.js';
-  import { formatEuros, formatDateCourte, correspond } from './format.js';
+  import { formatEuros, formatDateCourte, correspond, pluriel } from './format.js';
   import { Plus, Trash2 } from '@lucide/svelte';
   import { confirmer } from './confirmation.svelte.js';
   import Recherche from './Recherche.svelte';
@@ -17,6 +18,7 @@
 
   const projets = liveQuery(listerProjets);
   const lignes = liveQuery(lignesActives);
+  const lignesFournitures = liveQuery(lignesFournituresActives);
 
   let nom = $state('');
   let recherche = $state('');
@@ -26,11 +28,17 @@
       .filter((p) => correspond(p.nom, recherche) || correspond(p.notes, recherche))
       .map((projet) => {
         const sesLignes = ($lignes ?? []).filter((l) => l.projetId === projet.id);
+	const sesFournitures = ($lignesFournitures ?? []).filter((l) => l.projetId === projet.id)
         return { 
 	  ...projet, 
 	  nbTissus: sesLignes.length,
-	  modifieLe: Math.max(projet.updatedAt, ...sesLignes.map((l) => l.updatedAt)),
-	  ...totalProjet(sesLignes) 
+	  nbFournitures: sesFournitures.length,
+	  modifieLe: Math.max(
+	    projet.updatedAt,
+	    ...sesLignes.map((l) => l.updatedAt),
+	    ...sesFournitures.map((l) => l.updatedAt),
+	  ),
+	  ...totalProjet(sesLignes, sesFournitures) 
 	};
       }),
   );
@@ -85,17 +93,14 @@
 	<div class="element-infos">
 	  <span class="element-titre">{projet.nom}</span>
 	  <span class="element-sous-titre">
-	    {#if projet.nbTissus === 0}
-	      Aucun tissu
-	    {:else}
-	      {projet.nbTissus} tissu{projet.nbTissus > 1 ? 's' : ''}
-	    {/if}
+	    {pluriel(projet.nbTissus, 'tissu')}
+	    {#if projet.nbFournitures > 0}· {pluriel(projet.nbFournitures, 'fourniture')}{/if}
 	    · <span class="insecable"> modifié le {formatDateCourte(projet.modifieLe)}</span>
 	  </span>
 	</div>
 	<div class="element-prix" title={projet.incomplet ? 'Total incomplet: laize manquante' : ''}>
 	  {formatEuros(projet.total)}{projet.incomplet ? '*' : ''}
-	  <small>de tissu</small>
+	  <small>de matières</small>
 	</div>
       </a>
       <div class="element-actions">

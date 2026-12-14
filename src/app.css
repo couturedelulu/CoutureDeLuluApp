@@ -13,11 +13,14 @@
   --accent-fonce: #94402c;
   --danger: #b3261e;
   --succes: #2e7d32;
-  --avert: #fff4e0;
+  --avert: #fcebc6;
+  --avert-bord: #ecc982;
   --avert-texte: #a15c00;
   --danger-doux: #fbeceb;
   --accent-fond: #b5543c;
   --notification: #2b2622;
+  --notification-texte: #fff;
+  --danger-fond: #b3261e;
   --ombre: 0 1px 2px rgba(60, 40, 20, 0.06), 0 2px 8px rgba(60, 40, 20, 0.05);
 
   color-scheme: light dark;
@@ -45,8 +48,11 @@
     --danger-doux: #3a2220;
     --succes: #7cc77f;
     --avert: #3a2f1c;
+    --avert-bord: #6b5426;
     --avert-texte: #f0b860;
     --notification: #45403b;
+    --notification-texte: #fff;
+    --danger-fond: #b3261e;
     --ombre: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
   }
 }
@@ -231,8 +237,8 @@ button.fantome.danger:hover {
 }
 
 button.bouton-danger {
-  background: var(--danger);
-  border-color: var(--danger);
+  background: var(--danger-fond);
+  border-color: var(--danger-fond);
   color: #fff;
 }
 
@@ -655,6 +661,7 @@ button.bouton-danger {
   padding: 0.7rem 0.9rem;
   border-radius: 10px;
   background: var(--avert);
+  border: 1px solid var(--avert-bord);
 }
 
 /* =========================================================
@@ -740,23 +747,38 @@ dialog::backdrop {
   max-width: calc(100% - 2rem);
   padding: 0.6rem 0.9rem;
   border-radius: 10px;
-  background: var(--texte);
-  color: var(--notification);
+  background: var(--notification);
+  color: var(--notification-texte);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
 }
 
-.notification.succes svg {
+.notification-succes svg {
   color: #8bd48f;
 }
 
-.notification.erreur {
-  background: var(--danger);
+.notification-erreur {
+  background: var(--danger-fond);
 }
 
 .notification button {
   min-height: 32px;
   padding: 0.3rem 0.7rem;
   background: transparent;
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.5);
+  color: inherit;
+  border: 1px solid currentColor;
+}
+
+.notification button:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.unite {
+  align-self: center;
+  min-width: 3.2rem;
+  font-size: 0.9rem;
+  color: var(--doux);
+}
+
+.resume-detail span {
+  display: block;
 }

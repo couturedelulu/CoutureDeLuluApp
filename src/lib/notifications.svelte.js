@@ -5,7 +5,8 @@ let prochainId = 0;
 export function notifier(message, { type = 'succes', action = null } = {}) {
   const id = ++prochainId;
   notifications.push({ id, message, type, action });
-  setTimeout(() => fermer(id), action ? 6000 : 2500);
+  const duree = action || type === 'erreur' ? 6000 : 2500;
+  setTimeout(() => fermer(id), duree);
 }
 
 export function fermer(id) {
