@@ -28,9 +28,9 @@ db.version(4).stores({
   lignesFournitures: 'id, projetId, fournitureId, updatedAt',
 });
 
-export const TABLES = ['tissus', 'projets', 'lignes', 'fourniture', 'lignesFournitures'];
+export const TABLES = ['tissus', 'projets', 'lignes', 'fournitures', 'lignesFournitures'];
 
-const parNom = (a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivy: 'base' });
+const parNom = (a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' });
 
 export const figerPrix = (tissu) => ({
   prix: tissu.prix,
@@ -99,19 +99,21 @@ export async function lignesDuProjet(projetId) {
   return lignes.filter((l) => !l.deleted).sort((a, b) => a.creeLe - b.creeLe);
 }
 
-export async function ajouterLigne(projetId, tissu, quantite, unite) {
+export async function ajouterLigne(projetId, tissu) {
   const maintenant = Date.now();
-  await db.lignes.add({
+  const ligne ={
     id: crypto.randomUUID(),
     projetId,
     tissuId: tissu.id,
-    quantite,
-    unite,
+    morceaux: [],
+    compterChutes: false,
     prixFige: figerPrix(tissu),
     creeLe: maintenant,
     updatedAt: maintenant,
     deleted: false,
-  });
+  };
+  await db.lignes.add(ligne);
+  return ligne;
 }
 
 export async function modifierLigne(id, changements) {
@@ -218,7 +220,7 @@ export async function ajouterFourniture({ nom, prix, unitePrix, tailleLot }) {
     unitePrix,
     tailleLot,
     updatedAt: Date.now(),
-    delete: false,
+    deleted: false,
   });
 }
 
@@ -274,4 +276,47 @@ export async function supprimerLigneFourniture(id) {
 
 export async function restaurerLigneFourniture(id) {
   await db.lignesFournitures.update(id, { deleted: false, updatedAt: Date.now() });
+}
+
+async function changerMorceaux(ligneId, transformer) {
+  await db.transaction('rw', db.lignes, async () => {
+    const ligne = await db.lignes.get(ligneId);
+    await db.lignes.update(ligneId, {
+      morceaux: transformer(ligne.morceaux),
+      updatedAt: Date.now(),
+    });
+  });
+}
+
+export function ajouterMorceau(ligneId, morceau) {
+  return changerMorceaux(ligneId, (morceaux) => [
+    ...morceaux,
+    { id: crypto.randomUUID(), ...morceau },
+  ]);
+}
+
+export function modifierMorceau(ligneId, morceauId, changements) {
+  return changerMorceaux(ligneId, (morceaux) =>
+    morceaux.map((m) => (m.id === morceauId ? { ...m, ...changements } : m)),
+  );
+}
+
+export function modifierDimension(ligneId, morceauId, champ, valeur) {
+  return changerMorceaux(ligneId, (morceaux) =>
+    morceaux.map((m) =>
+      m.id === morceauId ? { ...m, dimensions: { ...m.dimensions, [champ]: valeur } } : m,
+    ),
+  );
+}
+
+export function supprimerMorceau(ligneId, morceauId) {
+  return changerMorceaux(ligneId, (morceaux) => morceaux.filter((m) => m.id !== morceauId));
+}
+
+export function restaurerMorceau(ligneId, morceau, position) {
+  return changerMorceaux(ligneId, (morceaux) => [
+    ...morceaux.slice(0, position),
+    morceau,
+    ...morceaux.slice(position),
+  ]);
 }

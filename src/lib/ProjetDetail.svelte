@@ -8,11 +8,7 @@
     modifierProjet,
     dupliquerProjet,
     ajouterLigne,
-    modifierLigne,
-    supprimerLigne,
     actualiserPrix,
-    figerPrix,
-    restaurerLigne,
     listerFournitures,
     lignesFournituresDuProjet,
     ajouterLigneFourniture,
@@ -21,10 +17,11 @@
     restaurerLigneFourniture,
     figerPrixFourniture
   } from './db.js';
-  import { coutLigne, totalProjet, prixDifferent, prixUnitaire, coutLigneFourniture, prixUnitaireFourniture, prixFournitureDifferent, enCentimetres } from './calcul.js';
-  import { lireNombre, formatEuros, formatParUnite, pluriel } from './format.js';
+  import { totalProjet, prixDifferent, coutLigneFourniture, prixUnitaireFourniture, prixFournitureDifferent, enCentimetres } from './calcul.js';
+  import { lireNombre, formatEuros, pluriel } from './format.js';
   import { ArrowLeft, X, Plus, Check, Copy, RefreshCw } from '@lucide/svelte';
   import { notifier } from './notifications.svelte.js';
+  import LigneTissu from './LigneTissu.svelte';
 
   let { projetId } = $props();
 
@@ -43,40 +40,31 @@
   let nbFournitures = $derived(($lignesF ?? []).length);
   let prixAJour = $derived(
     !($lignes ?? []).some((l) => prixDifferent(l.prixFige, tissusParId.get(l.tissuId))) &&
-    !($lignesF ?? []).some((l) => prixFournitureDifferent(l.prixFige, fournituresParId.get(l.founitureId))
+    !($lignesF ?? []).some((l) => prixFournitureDifferent(l.prixFige, fournituresParId.get(l.fournitureId))
     ),
   );
 
   let ajoutOuvert = $state(false);
   let champTissu = $state();
   let tissuChoisi = $state('');
-  let quantite = $state('');
-  let unite = $state('m');
   let erreur = $state('');
 
   async function ajouter(e) {
     e.preventDefault();
     const tissu = tissusParId.get(tissuChoisi);
-    const q = lireNombre(quantite);
     if (!tissu) {
       erreur = 'Fais les choses bien... Choisi un tissu.';
       return;
     }
-    if (!q) {
-      erreur = 'Fais les choses bien... La quantité doit être un nombre supérieur à 0 (par exemple 0,5).'
-      return;
-    }
-    await ajouterLigne(projetId, tissu, q, unite);
-    tissuChoisi = '';
-    quantite = '';
-    erreur = '';
-    champTissu.focus();
+    await ajouterLigne(projetId, tissu);
+    fermerAjout();
+    notifier(`"${tissu.nom}" ajouté: indique ses morceaux`);
   }
 
   async function renommer(e) {
     const nom = e.currentTarget.value.trim();
     if (!nom) {
-      e.current.Target.value = $projet.nom;
+      e.currentTarget.value = $projet.nom;
       return;
     }
     await modifierProjet(projetId, { nom });
@@ -88,46 +76,9 @@
     notifier('Notes enregistrées');
   }
 
-  async function changerQuantite(ligne, e) {
-    const q = lireNombre(e.currentTarget.value);
-    if (!q) {
-      e.currentTarget.value = String(ligne.quantite).replace('.', ',');
-      notifier('Quantité invalide : entre un nombre supérieur à 0, par exemple 0,5.', {
-        type: 'erreur',
-      });
-      return;
-    }
-    await modifierLigne(ligne.id, { quantite: q });
-    notifier('Quantité enregistrée');
-  }
-
-  async function changerUnite(ligne, e) {
-    const u = e.currentTarget.value;
-    if (!u) {
-      e.currentTarget.value = ligne.unitePrix;
-      return;
-    }
-    await modifierLigne(ligne.id, { unitePrix: u });
-    notifier('Unité enregistrée');
-  }
-
-  async function retirer(ligne) {
-    await supprimerLigne(ligne.id);
-    notifier('Tissu retiré du projet', {
-      action: { libelle: 'Annuler', executer: () => restaurerLigne(ligne.id) },
-    });
-  }
-
   async function mettreAJourPrix() {
     await actualiserPrix(projetId);
     notifier('Prix mis à jour');
-  }
-
-  async function changerTissu(ligne, tissuId) {
-    const tissu = tissusParId.get(tissuId);
-    if (!tissu) return;
-    await modifierLigne(ligne.id, { tissuId, prixFige: figerPrix(tissu) });
-    notifier('Le tissu a été modifié');
   }
 
   async function dupliquer() {
@@ -145,7 +96,6 @@
   async function fermerAjout() {
     ajoutOuvert = false;
     tissuChoisi = '';
-    quantite = '';
     erreur = '';
   }
 
@@ -261,7 +211,7 @@
 
   {#if !prixAJour}
     <div class="avertissement">
-      <span>Le prix de certains tissus a changé depuis leur ajout.</span>
+      <span>Le prix de certains tissus ou fournitures ont changé depuis leur ajout.</span>
       <button onclick={mettreAJourPrix}><RefreshCw size={18} /> Mettre à jour</button>
     </div>
   {/if}
@@ -269,88 +219,24 @@
   <h2>Tissus utilisés</h2>
   
   <div class="carte lignes">
-    {#if nbLignes > 0}
-      <div class="ligne ligne-entete" aria-hidden="true">
-        <span>Tissu</span>
-	<span>Quantité</span>
-	<span>Coût</span>
-	<span></span>
-      </div>
-    {:else if !ajoutOuvert}
+    {#if nbLignes === 0 && !ajoutOuvert}
       <p class="vide">Aucun tissu dans ce projet pour l'instant.</p>
     {/if}
 
     <ul>
       {#each $lignes ?? [] as ligne (ligne.id)}
-        {@const tissu = tissusParId.get(ligne.tissuId)}
-        {@const cout = coutLigne(ligne)}
-        <li class="ligne">
-          <select 
-	    class="ligne-tissu"
-	    value={ligne.tissuId} 
-	    onchange={(e) => changerTissu(ligne, e.currentTarget.value)}
-	    aria-label="Tissu"
-	  >
-	    {#if tissu?.deleted}
-	      <option value={ligne.tissuId}>{tissu.nom} (supprimé)</option>
-	    {/if}
-	    {#each tissusDispo as t (t.id)}
-	      <option value={t.id}>{t.nom}</option>
-	    {/each}
-	  </select>
-
-	  <div class="ligne-qte">
-	    <input
-	      value={String(ligne.quantite).replace('.', ',')}
-	      inputmode="decimal"
-	      onchange={(e) => changerQuantite(ligne, e)}
-	      aria-label="Quantité"
-	    />
-	    <select 
-	      value={ligne.unite} 
-	      onchange={(e) => changerUnite(ligne, e)}
-	      aria-label="Unité"
-	    >
-	      <option value='m'>m</option>
-	      <option value='m2'>m²</option>
-	    </select>
-	  </div>
-
-	  <div class="ligne-cout">
-	    <strong class:incalculable={cout === null}>{formatEuros(cout)}</strong>
-	    <small>× {formatParUnite(prixUnitaire(ligne), ligne.unite)}</small>
-	    {#if prixDifferent(ligne.prixFige, tissu)}
-	      <small class="ancien-prix" title="Le prix de ce tissu a changé depuis son ajout">ancien prix</small>
-	    {/if}
-	  </div>
-
-	  <button
-            class="icone fantome danger"
-	    onclick={() => retirer(ligne)}
-	    aria-label="Retirer ce tissu"
-	    title="Retirer ce tissu"
-	  >
-	    <X size={18} />
-	  </button>
-        </li>
+        <LigneTissu {ligne} tissu={tissusParId.get(ligne.tissuId)} {tissusDispo} />
       {/each}
     </ul>
     
     {#if ajoutOuvert}
-      <form class="ligne-ajout" onsubmit={ajouter}>
+      <form class="ligne-ajout ajout-tissu" onsubmit={ajouter}>
         <select class="ligne-tissu" bind:this={champTissu} bind:value={tissuChoisi} aria-label="Tissu à ajouter">
 	  <option value="" disabled>Choisir un tissu...</option>
 	  {#each tissusDispo as t (t.id)}
 	    <option value={t.id}>{t.nom}</option>
 	  {/each}
 	</select>
-	<div class="ligne-qte">
-	  <input bind:value={quantite} inputmode="decimal" placeholder="0,5" aria-label="Quantité" />
-	  <select bind:value={unite} aria-label="Unité">
-	    <option value="m">m</option>
-	    <option value="m2">m²</option>
-	  </select>
-	</div>
 	<button type="submit" class="icone" aria-label="Ajouter" title="Ajouter"><Check size={18} /></button>
 	<button type="button" class="icone fantome" onclick={fermerAjout} aria-label="Fermer" title="Fermer">
 	  <X size={18} />
@@ -392,7 +278,7 @@
 	    aria-label="Fourniture"
 	  >
 	    {#if fourniture?.deleted}
-	      <option value={ligne.founitureId}>{fourniture.nom} (supprimée)</option>
+	      <option value={ligne.fournitureId}>{fourniture.nom} (supprimée)</option>
 	    {/if}
 	    {#each fournituresDispo as f (f.id)}
 	      <option value={f.id}>{f.nom}</option>
@@ -418,7 +304,7 @@
 	  </div>
 
 	  <button
-	    class="icone fantome dange"
+	    class="icone fantome danger"
 	    onclick={() => retirerFourniture(ligne)}
 	    aria-label="Retirer cette fourniture"
 	    title="Retirer cette fourniture"

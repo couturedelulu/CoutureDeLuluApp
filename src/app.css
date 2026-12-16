@@ -782,3 +782,219 @@ dialog::backdrop {
 .resume-detail span {
   display: block;
 }
+
+/* =========================================================
+   Tissus d'un projet : une ligne par tissu, avec ses morceaux
+   ========================================================= */
+.bloc-tissu {
+  padding: 0.75rem 0.6rem 0.75rem 1rem;
+  border-bottom: 1px solid var(--bord);
+}
+
+.bloc-tissu-entete {
+  display: grid;
+  grid-template-columns: 1fr auto 44px;
+  grid-template-areas: 'tissu cout retirer';
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.bloc-tissu-entete > button {
+  grid-area: retirer;
+}
+
+/* Les morceaux, en retrait sous leur tissu */
+.morceaux {
+  margin: 0.5rem 0 0 0.3rem;
+  padding-left: 0.7rem;
+  border-left: 2px solid var(--bord);
+}
+
+.morceaux ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.morceau {
+  display: grid;
+  grid-template-columns: 1fr 20rem 5.5rem 36px;
+  grid-template-areas: 'nom dimensions surface action';
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0;
+}
+
+.morceau input {
+  min-height: 38px;
+  padding: 0.35rem 0.5rem;
+}
+
+.morceau-nom {
+  grid-area: nom;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.morceau-nom input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Petite étiquette de la forme (« Rect. », « Cercle »…) devant le nom */
+.badge-forme {
+  flex: none;
+  min-width: 3.6rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 6px;
+  background: var(--champ);
+  border: 1px solid var(--bord);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--doux);
+}
+
+.morceau-dimensions {
+  grid-area: dimensions;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  color: var(--doux);
+  white-space: nowrap;
+}
+
+.morceau-dimensions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* Une dimension : son abréviation (« L », « ⌀ »…) suivie du champ */
+.dimension {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.dimension input {
+  width: 4rem;
+  text-align: right;
+}
+
+.dimension .morceau-nombre {
+  width: 2.8rem;
+}
+
+.morceau-choix-forme {
+  width: auto;
+  min-height: 38px;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.85rem;
+}
+
+.option-chutes {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--doux);
+  cursor: pointer;
+}
+
+.option-chutes input {
+  width: auto;
+  min-height: auto;
+  accent-color: var(--accent);
+}
+
+.morceau-surface {
+  grid-area: surface;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  color: var(--doux);
+}
+
+.morceau > button {
+  grid-area: action;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0.3rem;
+}
+
+.morceau-ajout {
+  display: grid;
+  grid-template-columns: auto 1fr auto 36px;
+  grid-template-areas: 'forme nom dimensions action';
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.3rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--bord);
+}
+
+.morceau-ajout input {
+  min-height: 38px;
+  padding: 0.35rem 0.5rem;
+}
+
+.morceau-choix-forme {
+  grid-area: forme;
+}
+
+.morceau-ajout-nom {
+  grid-area: nom;
+  min-width: 0;
+}
+
+.morceau-ajout > button {
+  grid-area: action;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0.3rem;
+}
+
+.morceau-ajout .erreur {
+  grid-column: 1 / -1;
+}
+
+/* Ajout d'un tissu : juste le choix du tissu */
+.ligne-ajout.ajout-tissu {
+  grid-template-columns: 1fr 44px 44px;
+  grid-template-areas: 'tissu valider annuler';
+}
+
+@media (max-width: 560px) {
+  .bloc-tissu-entete {
+    grid-template-columns: 1fr 44px;
+    grid-template-areas:
+      'tissu retirer'
+      'cout  cout';
+  }
+
+  .morceau {
+    grid-template-columns: 1fr auto 36px;
+    grid-template-areas:
+      'nom        surface    action'
+      'dimensions dimensions dimensions';
+  }
+
+  .morceau-dimensions {
+    justify-content: flex-start;
+  }
+
+  .dimension input {
+    width: 3.3rem;
+  }
+
+  .morceau-ajout {
+    grid-template-columns: auto 1fr 36px;
+    grid-template-areas:
+      'forme      nom        action'
+      'dimensions dimensions dimensions';
+  }
+}

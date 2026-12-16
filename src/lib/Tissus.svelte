@@ -159,7 +159,7 @@
       </label>
       <label class="champ">
         <span>Laize (cm) {#if unitePrix === 'm2'}<span class="facultatif">facultatif</span>{/if}</span>
-	<input bind:value={laize} inputmode="decimal" placholder="140" />
+	<input bind:value={laize} inputmode="decimal" placeholder="140" />
       </label>
     </div>
 

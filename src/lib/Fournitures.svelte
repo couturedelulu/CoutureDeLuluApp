@@ -92,6 +92,7 @@
     }
     if (p === null) {
       erreur = 'Fais les choses bien... Rentre un nombre valide pour le prix (exemple: 1,50).';
+      return;
     }
     if (unitePrix === 'lot' && (!t || !Number.isInteger(t))) {
       erreur = 'Fais les choses bien... Indique le nombre de pièces du lot (exemple: 10).';
@@ -190,7 +191,7 @@
 {/if}
 
 {#if $fournitures?.length > 5 || recherche}
-  <Recherche bind:value={recherche} placeholder="Rechercher une fourniture..." />
+  <Recherche bind:valeur={recherche} placeholder="Rechercher une fourniture..." />
 {/if}
 
 {#if $fournitures?.length === 0 && !formulaireOuvert}

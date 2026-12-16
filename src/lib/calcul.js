@@ -1,3 +1,5 @@
+import { FORMES } from './formes.js';
+
 export function prixAuM2({ prix, unitePrix, laize }) {
   if (unitePrix === 'm2') return prix;
   if (!laize) return null;
@@ -10,14 +12,21 @@ export function prixAuMetre({ prix, unitePrix, laize }) {
   return prix * (laize / 100);
 }
 
-export function prixUnitaire(ligne) {
-  return ligne.unite === 'm2' ? prixAuM2(ligne.prixFige) : prixAuMetre(ligne.prixFige);
+export function surfaceMorceau(morceau, avecChutes = false) {
+  const forme = FORMES[morceau.forme];
+  if (!forme) return 0;
+  const cm2 = avecChutes ? forme.encombrement(morceau.dimensions) : forme.surface(morceau.dimensions);
+  return (cm2 * morceau.nombre) / 10000;
+}
+
+export function surfaceLigne(ligne) {
+  return ligne.morceaux.reduce((total, m) => total + surfaceMorceau(m, ligne.compterChutes), 0);
 }
 
 export function coutLigne(ligne) {
-  const p = prixUnitaire(ligne);
+  const p = prixAuM2(ligne.prixFige);
   if (p === null) return null;
-  return ligne.quantite * p;
+  return surfaceLigne(ligne) * p;
 }
 
 export function totalProjet(lignes, lignesFournitures = []) {

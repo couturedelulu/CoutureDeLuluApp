@@ -36,3 +36,8 @@ export function pluriel(n, mot, aucun = 'Aucun') {
   if (n===0) return `${aucun} ${mot}`;
   return `${n} ${mot}${n > 1 ? 's' : ''}`;
 }
+
+export function formatSurface(m2) {
+  if (m2 < 1) return `${Math.round(m2 * 10000).toLocaleString('fr-FR')} cm²`;
+  return `${m2.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} m²`;
+}

@@ -21,7 +21,7 @@
     <button onclick={() => repondre(false)}>Annuler</button>
     <button
       class:primaire={!dialogue.danger}
-      class:buton-danger={dialogue.danger}
+      class:bouton-danger={dialogue.danger}
       onclick={() => repondre(true)}
     >
       {dialogue.libelleOk}
